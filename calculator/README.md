@@ -27,10 +27,14 @@ status flags alongside.
 
 ## The blueprint
 
-**`SPEC.md`** is the canonical design spec — the blueprint page every
-module was built from and checked against. Values in it are pinned:
-op codes, module list, display format, exam expectations. If a sheet
-and the SPEC ever disagreed, the SPEC won.
+**`SPEC.md`** is the canonical design spec — the source every module
+was built from and checked against. Values in it are pinned: op codes,
+module list, display format, exam expectations. If a sheet and the
+SPEC ever disagreed, the SPEC won. **`blueprint.html`** is the
+blueprint page itself — the rendered, drawing-style presentation of
+that spec. And **`see-the-conductor.html`** is the companion page for
+M7: the sequencer's states and signals, drawn so the conductor's whole
+cycle can be seen at a glance.
 
 ## Modules
 
@@ -49,7 +53,9 @@ and the SPEC ever disagreed, the SPEC won.
 
 - `calculator_circruit-283786a4.circ` — the finished calculator (final
   audited file, December 3, 2026)
-- `SPEC.md` — the blueprint / canonical design spec
+- `SPEC.md` — the canonical design spec; `blueprint.html` — the
+  blueprint page rendered from it; `see-the-conductor.html` — the M7
+  sequencer, drawn
 - `M3-…`, `M4-…`, `M5-…`, `M7-…` sheets — the pin-to-gate build sheet
   for each module, with its run exams
 - `AUDIT-…` files — the net-audit record: every fault found by auditing

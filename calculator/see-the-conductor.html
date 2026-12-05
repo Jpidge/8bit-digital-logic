@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>M7 — See the Conductor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --paper:#eef0ec;
+        --dot:#c9cdc2;
+        --panel:#fbfcfa;
+        --panel-2:#f2f4ef;
+        --ink:#1b2430;
+        --muted:#5a6572;
+        --line:#c8cdc4;
+        --line-strong:#9aa294;
+        --red:#c22e3a;
+        --red-soft:#fbe9ea;
+        --green:#177245;
+        --green-soft:#e2f2e8;
+        --blue:#2456c8;
+        --blue-soft:#e4ebfb;
+        --amber:#b45309;
+        --amber-soft:#fbf0dd;
+        --wire-off:#a7ada0;
+        --gate-fill:#ffffff;
+        --gate-stroke:#39424e;
+        --on-glow:rgba(194,46,58,.16);
+        --shadow:0 1px 2px rgba(27,36,48,.06),0 8px 24px rgba(27,36,48,.07);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --paper:#10141a;
+          --dot:#232b36;
+          --panel:#171d26;
+          --panel-2:#1d2531;
+          --ink:#e9edf3;
+          --muted:#9aa7b8;
+          --line:#2c3644;
+          --line-strong:#46536a;
+          --red:#ff6b76;
+          --red-soft:#3a2028;
+          --green:#4cc084;
+          --green-soft:#1d3329;
+          --blue:#7ea4ff;
+          --blue-soft:#232f4d;
+          --amber:#f0a04b;
+          --amber-soft:#3a2c18;
+          --wire-off:#4a5566;
+          --gate-fill:#1d2531;
+          --gate-stroke:#aeb9c8;
+          --on-glow:rgba(255,107,118,.20);
+          --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0;
+        font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+        color:var(--ink);
+        background:var(--paper);
+        background-image:radial-gradient(var(--dot) 1.1px, transparent 1.2px);
+        background-size:22px 22px;
+        line-height:1.55;
+        -webkit-font-smoothing:antialiased;
+      }
+      .mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+      main{max-width:1120px;margin:0 auto;padding:0 20px 72px}
+      button{font:inherit;cursor:pointer;min-height:44px}
+      :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+
+      /* ---------- intro ---------- */
+      .intro{padding:44px 0 8px;max-width:760px}
+      .kicker{font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+      .kicker b{color:var(--red);font-weight:700}
+      h1{font-size:clamp(2.1rem,5.4vw,3.4rem);line-height:1.04;font-weight:800;letter-spacing:-.02em;margin:.35em 0 .3em}
+      .lede{font-size:1.13rem;color:var(--ink);max-width:62ch;margin:0}
+      .lede em{font-style:normal;font-weight:700}
+      .story-strip{
+        margin-top:22px;border:1px solid var(--line);background:var(--panel);border-radius:10px;
+        padding:14px 18px;box-shadow:var(--shadow);font-size:.98rem;max-width:760px;
+      }
+      .story-strip p{margin:0}
+      .story-strip .mono{font-weight:600}
+
+      /* ---------- sections ---------- */
+      section{margin-top:56px}
+      .sec-head{max-width:760px;margin-bottom:18px}
+      h2{font-size:clamp(1.45rem,3.4vw,2rem);font-weight:800;letter-spacing:-.015em;line-height:1.15;margin:0 0 .35em}
+      .sec-head p{margin:0;color:var(--muted);font-size:1.02rem}
+      .sec-head p b,.sec-head p strong{color:var(--ink)}
+
+      .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+
+      /* ---------- stage layout ---------- */
+      .stage-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:18px;align-items:start}
+      @media (max-width:900px){.stage-grid{grid-template-columns:1fr}}
+      .diagram-card{padding:14px 10px 8px}
+      .diagram-card svg{width:100%;height:auto;display:block}
+      .diagram-caption{padding:2px 14px 12px;color:var(--muted);font-size:.9rem}
+      .diagram-caption .mono{color:var(--ink);font-weight:600}
+
+      /* state diagram svg bits */
+      .node rect{fill:var(--panel-2);stroke:var(--line-strong);stroke-width:1.6;transition:fill .25s,stroke .25s}
+      .node .nm{font-family:"Archivo",sans-serif;font-weight:800;font-size:19px;fill:var(--ink);letter-spacing:.01em}
+      .node .bits{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:21px;fill:var(--muted)}
+      .node .asks{font-family:"IBM Plex Mono",monospace;font-size:12.5px;fill:var(--muted)}
+      .node.active rect{fill:var(--red-soft);stroke:var(--red);stroke-width:2.6}
+      .node.active .bits{fill:var(--red)}
+      .edge{fill:none;stroke:var(--line-strong);stroke-width:2;transition:stroke .25s}
+      .edge-lbl{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;fill:var(--muted)}
+      .edge.flash{stroke:var(--red);stroke-width:3.4}
+      .edge-lbl.flash{fill:var(--red)}
+      marker path{fill:var(--line-strong)}
+      .edge.flash + marker, svg .flash-arrow{fill:var(--red)}
+
+      /* ---------- control panel ---------- */
+      .panel{padding:18px}
+      .readout{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+      .big-bits{font-family:"IBM Plex Mono",monospace;font-size:2.5rem;font-weight:700;line-height:1;letter-spacing:.06em}
+      .big-bits .b1{color:var(--red)}
+      .big-bits .b0{color:var(--blue)}
+      .readout .who{min-width:0}
+      .readout .state-name{font-weight:800;font-size:1.25rem;line-height:1.15}
+      .readout .asks-line{color:var(--muted);font-size:.94rem}
+      .readout .asks-line .mono{color:var(--ink);font-weight:600}
+      .lamp{margin-left:auto;text-align:center;flex:none}
+      .lamp .bulb{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);margin:0 auto 3px;background:var(--panel-2);transition:all .2s}
+      .lamp.on .bulb{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 6px var(--amber-soft)}
+      .lamp .lamp-lbl{font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+      .lamp.on .lamp-lbl{color:var(--amber)}
+
+      .ctl-group{margin-top:16px}
+      .ctl-group > .g-lbl{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+      .switch-row{display:flex;align-items:center;gap:12px;padding:7px 0}
+      .switch-row + .switch-row{border-top:1px dotted var(--line)}
+      .switch-row .s-name{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:.95rem;min-width:92px}
+      .switch-row .s-note{color:var(--muted);font-size:.86rem;flex:1;min-width:0}
+      .switch{
+        flex:none;width:58px;height:36px;border-radius:999px;border:2px solid var(--line-strong);
+        background:var(--panel-2);position:relative;padding:0;min-height:44px;background-clip:padding-box;
+      }
+      .switch::after{content:"";position:absolute;top:50%;left:4px;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:var(--muted);transition:left .18s,background .18s}
+      .switch[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft)}
+      .switch[aria-pressed="true"]::after{left:26px;background:var(--green)}
+      .switch.go[aria-pressed="true"]{border-color:var(--amber);background:var(--amber-soft)}
+      .switch.go[aria-pressed="true"]::after{background:var(--amber)}
+      .switch.err[aria-pressed="true"]{border-color:var(--red);background:var(--red-soft)}
+      .switch.err[aria-pressed="true"]::after{background:var(--red)}
+      .s-val{font-family:"IBM Plex Mono",monospace;font-weight:700;width:1ch;text-align:center;color:var(--muted)}
+      .switch[aria-pressed="true"] ~ .s-val{color:var(--ink)}
+
+      .op-group{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+      .op-btn{
+        border:2px solid var(--line-strong);background:var(--panel-2);border-radius:9px;padding:8px 4px;
+        font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:.95rem;color:var(--muted);min-height:48px;
+      }
+      .op-btn small{display:block;font-weight:500;font-size:.68rem;letter-spacing:.02em;margin-top:1px}
+      .op-btn[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+
+      .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+      .btn{
+        border-radius:9px;border:2px solid var(--ink);padding:10px 16px;font-weight:700;font-size:.98rem;
+        background:var(--ink);color:var(--paper);min-height:48px;
+      }
+      .btn.secondary{background:var(--panel);color:var(--ink);border-color:var(--line-strong)}
+      .btn:active{transform:translateY(1px)}
+      .btn .mono{font-weight:600}
+
+      .trace{margin-top:18px;border-top:1px dashed var(--line);padding-top:12px}
+      .trace .g-lbl{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+      .trace ol{list-style:none;margin:0;padding:0;font-size:.92rem}
+      .trace li{padding:5px 0;border-bottom:1px dotted var(--line);display:flex;gap:10px;align-items:baseline}
+      .trace li:last-child{border-bottom:none}
+      .trace .t{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:.8rem;flex:none;width:34px}
+      .trace .mono{font-weight:600}
+      .trace li.fresh{animation:fadeSlide .35s ease}
+      @keyframes fadeSlide{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion: reduce){
+        *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+      }
+
+      /* ---------- clusters ---------- */
+      .cluster-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+      @media (max-width:900px){.cluster-grid{grid-template-columns:1fr}}
+      .cluster{padding:18px}
+      .cluster h3{margin:0 0 2px;font-size:1.12rem;font-weight:800}
+      .cluster h3 .mono{font-size:1.05rem}
+      .cluster .eq{font-family:"IBM Plex Mono",monospace;font-size:.9rem;color:var(--muted);margin:0 0 6px;word-break:break-word}
+      .cluster .eq b{color:var(--ink)}
+      .cluster svg{width:100%;height:auto;display:block}
+      .cluster .dest{font-size:.9rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+      .cluster .dest .mono{color:var(--ink);font-weight:600}
+      .wire{fill:none;stroke:var(--wire-off);stroke-width:2.2;transition:stroke .2s}
+      .wire.on{stroke:var(--red);stroke-width:3.2}
+      .wire.on.blue{stroke:var(--blue)}
+      .wire.on.green{stroke:var(--green)}
+      .wire.on.amber{stroke:var(--amber)}
+      .gate{fill:var(--gate-fill);stroke:var(--gate-stroke);stroke-width:2;transition:fill .2s,stroke .2s}
+      .gate.on{fill:var(--red-soft);stroke:var(--red)}
+      .in-lbl{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;fill:var(--muted)}
+      .in-lbl.on{fill:var(--ink)}
+      .in-val{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:700;fill:var(--muted)}
+      .term-lbl{font-family:"IBM Plex Mono",monospace;font-size:12px;fill:var(--muted)}
+      .term-lbl.on{fill:var(--red);font-weight:700}
+      .out-lbl{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:700;fill:var(--ink)}
+      .d-readout{display:flex;gap:10px;align-items:center;margin-top:8px;font-family:"IBM Plex Mono",monospace;font-size:.92rem}
+      .d-chip{border:1.5px solid var(--line-strong);border-radius:7px;padding:3px 10px;font-weight:600;color:var(--muted)}
+      .d-chip.on{border-color:var(--red);color:var(--red);background:var(--red-soft)}
+      .callout{
+        margin-top:18px;border:1px solid var(--line);border-left:5px solid var(--blue);background:var(--panel);
+        border-radius:10px;padding:14px 18px;box-shadow:var(--shadow);max-width:860px;font-size:.99rem;
+      }
+      .callout p{margin:0}
+      .callout .mono{font-weight:600}
+
+      /* ---------- tables ---------- */
+      .table-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+      @media (max-width:900px){.table-wrap{grid-template-columns:1fr}}
+      .tbl-card{padding:6px 18px 14px;overflow:hidden}
+      .tbl-card h3{font-size:1.05rem;font-weight:800;margin:14px 0 8px}
+      table{width:100%;border-collapse:collapse;font-size:.95rem}
+      th{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 8px;border-bottom:2px solid var(--line)}
+      td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+      tr:last-child td{border-bottom:none}
+      td .mono{font-weight:600}
+      .st-name{font-weight:700;white-space:nowrap}
+      .st-name .mono{color:var(--muted);font-weight:600;margin-left:4px}
+      tr.live td{background:var(--red-soft)}
+      tr.live .st-name{color:var(--red)}
+      .arrow-cell{white-space:nowrap}
+      .inputs-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+      .in-chip{
+        font-family:"IBM Plex Mono",monospace;font-size:.86rem;font-weight:600;border:1.5px solid var(--line-strong);
+        border-radius:999px;padding:7px 13px;background:var(--panel);display:inline-flex;gap:8px;align-items:center;min-height:36px;
+      }
+      .in-chip .dot{width:9px;height:9px;border-radius:50%;background:var(--wire-off);flex:none}
+      .in-chip.on{border-color:var(--ink)}
+      .in-chip.on .dot{background:var(--green)}
+      .in-chip small{font-weight:500;color:var(--muted)}
+
+      /* ---------- FIN ---------- */
+      .fin-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px;align-items:start}
+      @media (max-width:900px){.fin-grid{grid-template-columns:1fr}}
+      .fin-explain{padding:18px}
+      .fin-explain p{margin:0 0 10px}
+      .fin-explain p:last-child{margin-bottom:0}
+      .fin-explain .mono{font-weight:600}
+
+      /* ---------- outputs ---------- */
+      .word-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+      @media (max-width:700px){.word-grid{grid-template-columns:repeat(2,1fr)}}
+      .word{
+        border:2px solid var(--line-strong);border-radius:10px;padding:12px 14px;background:var(--panel);min-height:86px;
+      }
+      .word .w-eq{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:1rem}
+      .word .w-name{font-weight:800;margin-top:2px}
+      .word .w-note{color:var(--muted);font-size:.86rem}
+      .word.on{border-color:var(--red);background:var(--red-soft)}
+      .word.on .w-name{color:var(--red)}
+      .out-list{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+      @media (max-width:900px){.out-list{grid-template-columns:1fr}}
+      .out-item{padding:16px 18px}
+      .out-item h3{margin:0 0 6px;font-size:1.02rem}
+      .out-item h3 .mono{font-size:.95rem;color:var(--red)}
+      .out-item p{margin:0;color:var(--muted);font-size:.94rem}
+      .out-item p .mono{color:var(--ink);font-weight:600}
+      .out-item.live{border-color:var(--red);background:var(--red-soft)}
+      .out-item.live p{color:var(--ink)}
+
+      footer{margin-top:64px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.95rem;max-width:760px}
+      footer .mono{color:var(--ink);font-weight:600}
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <div class="kicker">Logisim 8-bit calculator · Module <b>M7</b> · the sequencer</div>
+        <h1>See the conductor.</h1>
+        <p class="lede">M7 is the part of the calculator that decides <em>what happens next</em>. It holds no numbers — it holds a two-bit state, <span class="mono">S1&nbsp;S0</span>, and on every clock tick it asks at most one question, then steps. Everything below is live: flip the inputs, tick the clock, and watch the same machine your bench is building.</p>
+        <div class="story-strip">
+          <p>Read it as a story: the machine sits in <span class="mono">IDLE</span> asking “GO?” over and over. One yes buys exactly one tick of <span class="mono">LOAD</span>, which always hands off to <span class="mono">EXECUTE</span>. <span class="mono">EXECUTE</span> is the waiting room — it asks “FIN?” every tick and stays put until the answer is yes. <span class="mono">DONE</span> gets one tick to latch the answer, then falls back to <span class="mono">IDLE</span> and starts asking again.</p>
+        </div>
+      </div>
+
+      <!-- ============ STAGE ============ -->
+      <section id="stage" aria-labelledby="stage-h">
+        <div class="sec-head">
+          <h2 id="stage-h">The loop — four states, two questions</h2>
+          <p>Four states is all a two-bit pair can say: <b>00, 01, 10, 11</b>. Two of the states ask nothing and always advance. The other two each ask exactly one bit. That is the whole behaviour — the gates further down are just this loop, soldered.</p>
+        </div>
+        <div class="stage-grid">
+          <div class="card diagram-card">
+            <svg viewBox="0 0 660 452" role="img" aria-label="State diagram: IDLE to LOAD on GO, LOAD to EXECUTE always, EXECUTE to DONE on FIN, DONE back to IDLE always. IDLE and EXECUTE have self-loops while they wait.">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0,0 L10,5 L0,10 z"></path>
+                </marker>
+              </defs>
+              <!-- edges -->
+              <path id="e-idle-load" class="edge" d="M252,84 L396,84" marker-end="url(#arr)"/>
+              <path id="e-load-exec" class="edge" d="M474,128 L474,282" marker-end="url(#arr)"/>
+              <path id="e-exec-done" class="edge" d="M396,326 L252,326" marker-end="url(#arr)"/>
+              <path id="e-done-idle" class="edge" d="M174,282 L174,128" marker-end="url(#arr)"/>
+              <path id="e-idle-self" class="edge" d="M120,40 C120,4 190,4 196,40" marker-end="url(#arr)"/>
+              <path id="e-exec-self" class="edge" d="M452,370 C452,406 522,406 528,370" marker-end="url(#arr)"/>
+              <!-- edge labels -->
+              <text id="l-idle-load" class="edge-lbl" x="324" y="70" text-anchor="middle">GO = 1 →</text>
+              <text id="l-load-exec" class="edge-lbl" x="488" y="200">always</text>
+              <text id="l-load-exec2" class="edge-lbl" x="488" y="218">1 tick</text>
+              <text id="l-exec-done" class="edge-lbl" x="324" y="312" text-anchor="middle">FIN = 1 →</text>
+              <text id="l-done-idle" class="edge-lbl" x="86" y="200">always</text>
+              <text id="l-done-idle2" class="edge-lbl" x="86" y="218">1 tick</text>
+              <text id="l-idle-self" class="edge-lbl" x="88" y="18">GO = 0 · wait</text>
+              <text id="l-exec-self" class="edge-lbl" x="440" y="428">FIN = 0 · wait</text>
+              <!-- nodes -->
+              <g class="node" id="n-idle">
+                <rect x="96" y="42" width="156" height="84" rx="10"/>
+                <text class="nm" x="174" y="76" text-anchor="middle">IDLE</text>
+                <text class="bits" x="174" y="102" text-anchor="middle">0 0</text>
+                <text class="asks" x="174" y="120" text-anchor="middle">asks: GO?</text>
+              </g>
+              <g class="node" id="n-load">
+                <rect x="396" y="42" width="156" height="84" rx="10"/>
+                <text class="nm" x="474" y="76" text-anchor="middle">LOAD</text>
+                <text class="bits" x="474" y="102" text-anchor="middle">0 1</text>
+                <text class="asks" x="474" y="120" text-anchor="middle">asks: nothing</text>
+              </g>
+              <g class="node" id="n-exec">
+                <rect x="396" y="284" width="156" height="84" rx="10"/>
+                <text class="nm" x="474" y="318" text-anchor="middle">EXECUTE</text>
+                <text class="bits" x="474" y="344" text-anchor="middle">1 0</text>
+                <text class="asks" x="474" y="362" text-anchor="middle">asks: FIN?</text>
+              </g>
+              <g class="node" id="n-done">
+                <rect x="96" y="284" width="156" height="84" rx="10"/>
+                <text class="nm" x="174" y="318" text-anchor="middle">DONE</text>
+                <text class="bits" x="174" y="344" text-anchor="middle">1 1</text>
+                <text class="asks" x="174" y="362" text-anchor="middle">asks: nothing</text>
+              </g>
+            </svg>
+            <p class="diagram-caption">Clockwise, one step per <span class="mono">SYS_CLK</span> tick. The two waiting states hold themselves with a self-loop — that loop <em>is</em> one of the AND terms in the clusters below.</p>
+          </div>
+
+          <div class="card panel" aria-label="Conductor controls">
+            <div class="readout">
+              <div class="big-bits" aria-hidden="true"><span class="b1" id="bit-s1">0</span> <span class="b0" id="bit-s0">0</span></div>
+              <div class="who">
+                <div class="state-name" id="state-name">IDLE</div>
+                <div class="asks-line" id="asks-line" aria-live="polite">Asking: <span class="mono">GO?</span></div>
+              </div>
+              <div class="lamp" id="fin-lamp">
+                <div class="bulb"></div>
+                <div class="lamp-lbl">FIN</div>
+              </div>
+            </div>
+
+            <div class="ctl-group">
+              <div class="g-lbl">The start signal</div>
+              <div class="switch-row">
+                <span class="s-name">GO</span>
+                <span class="s-note">Only IDLE listens to it.</span>
+                <button class="switch go" id="sw-go" aria-pressed="false" aria-label="Toggle GO"></button>
+                <span class="s-val" id="val-go">0</span>
+              </div>
+            </div>
+
+            <div class="ctl-group">
+              <div class="g-lbl">Opcode — OP1 OP0 steers FIN</div>
+              <div class="op-group" role="group" aria-label="Opcode">
+                <button class="op-btn" data-op="ADD" aria-pressed="false">ADD<small>00</small></button>
+                <button class="op-btn" data-op="SUB" aria-pressed="false">SUB<small>01</small></button>
+                <button class="op-btn" data-op="MUL" aria-pressed="true">MUL<small>10</small></button>
+                <button class="op-btn" data-op="DIV" aria-pressed="false">DIV<small>11</small></button>
+              </div>
+            </div>
+
+            <div class="ctl-group">
+              <div class="g-lbl">Hands raised by the workers</div>
+              <div class="switch-row">
+                <span class="s-name">MUL_DONE</span>
+                <span class="s-note">The multiplier is finished.</span>
+                <button class="switch" id="sw-mul" aria-pressed="false" aria-label="Toggle MUL_DONE"></button>
+                <span class="s-val" id="val-mul">0</span>
+              </div>
+              <div class="switch-row">
+                <span class="s-name">DIV_DONE</span>
+                <span class="s-note">The divider is finished.</span>
+                <button class="switch" id="sw-div" aria-pressed="false" aria-label="Toggle DIV_DONE"></button>
+                <span class="s-val" id="val-div">0</span>
+              </div>
+              <div class="switch-row">
+                <span class="s-name">ERR</span>
+                <span class="s-note">Divide-by-zero flag. On a divide, this <em>is</em> a finish.</span>
+                <button class="switch err" id="sw-err" aria-pressed="false" aria-label="Toggle ERR"></button>
+                <span class="s-val" id="val-err">0</span>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn" id="btn-tick">Tick <span class="mono">SYS_CLK</span> ▸</button>
+              <button class="btn secondary" id="btn-pulse">Pulse GO</button>
+              <button class="btn secondary" id="btn-demo">Run a multiply</button>
+              <button class="btn secondary" id="btn-clear">CLEAR</button>
+            </div>
+
+            <div class="trace">
+              <div class="g-lbl">Trace — one line per tick</div>
+              <ol id="trace-list">
+                <li><span class="t">t0</span><span>Powered up in <span class="mono">IDLE · 00</span>, asking GO?</span></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CLUSTERS ============ -->
+      <section id="clusters" aria-labelledby="clusters-h">
+        <div class="sec-head">
+          <h2 id="clusters-h">The clusters — every AND is one row that answers “yes”</h2>
+          <p>Each flip-flop's <b>D</b> input is fed by one AND-into-OR cluster. An AND term is a single sentence — “in LOAD”, “in EXECUTE and finished” — and the OR collects every sentence that makes that bit 1 next tick. Watch them while you tick the stage above: the lit term is always the row you're standing on. Complements (<b>¬S1, ¬S0</b>) come straight off the flip-flops' <b>Qi</b> pins — no NOT gates needed.</p>
+        </div>
+        <div class="cluster-grid">
+          <div class="card cluster">
+            <h3>Cluster for <span class="mono">D1</span> — next value of S1</h3>
+            <p class="eq">D1 = <b>¬S1·S0</b> + <b>S1·¬S0</b></p>
+            <svg viewBox="0 0 520 264" role="img" aria-label="AND-OR cluster computing D1 from two terms: not-S1 and S0, or S1 and not-S0.">
+              <!-- wires term A -->
+              <path class="wire" id="w-d1-ns1" d="M86,52 L196,52"/>
+              <path class="wire" id="w-d1-s0" d="M86,76 L196,76"/>
+              <path class="wire" id="w-d1-a" d="M262,64 L330,64 L330,108 L368,108"/>
+              <!-- wires term B -->
+              <path class="wire" id="w-d1-s1" d="M86,168 L196,168"/>
+              <path class="wire" id="w-d1-ns0" d="M86,192 L196,192"/>
+              <path class="wire" id="w-d1-b" d="M262,180 L330,180 L330,136 L368,136"/>
+              <path class="wire" id="w-d1-out" d="M428,122 L486,122"/>
+              <!-- AND A -->
+              <path class="gate" id="g-d1-a" d="M196,36 L232,36 A28,28 0 0 1 232,92 L196,92 Z"/>
+              <!-- AND B -->
+              <path class="gate" id="g-d1-b" d="M196,152 L232,152 A28,28 0 0 1 232,208 L196,208 Z"/>
+              <!-- OR -->
+              <path class="gate" id="g-d1-or" d="M368,92 C384,102 384,142 368,152 C392,146 408,138 420,122 C408,106 392,98 368,92 Z"/>
+              <!-- input labels -->
+              <text class="in-lbl" id="lb-d1-ns1" x="8" y="57">¬S1</text>
+              <text class="in-val" id="v-d1-ns1" x="52" y="57">1</text>
+              <text class="in-lbl" id="lb-d1-s0" x="8" y="81">S0</text>
+              <text class="in-val" id="v-d1-s0" x="52" y="81">0</text>
+              <text class="in-lbl" id="lb-d1-s1" x="8" y="173">S1</text>
+              <text class="in-val" id="v-d1-s1" x="52" y="173">0</text>
+              <text class="in-lbl" id="lb-d1-ns0" x="8" y="197">¬S0</text>
+              <text class="in-val" id="v-d1-ns0" x="52" y="197">1</text>
+              <text class="term-lbl" id="t-d1-a" x="196" y="24">¬S1 · S0 — “in LOAD”</text>
+              <text class="term-lbl" id="t-d1-b" x="196" y="232">S1 · ¬S0 — “in EXECUTE”</text>
+              <text class="out-lbl" x="452" y="106">D1</text>
+              <text class="term-lbl" x="436" y="146">→ S1's D</text>
+            </svg>
+            <div class="d-readout">
+              <span class="d-chip" id="chip-d1-a">term 1 · 0</span>
+              <span class="d-chip" id="chip-d1-b">term 2 · 0</span>
+              <span class="d-chip" id="chip-d1">D1 = 0</span>
+            </div>
+            <p class="dest">S1 becomes 1 in exactly two situations: you're <span class="mono">in LOAD</span> (heading to EXECUTE), or you're <span class="mono">in EXECUTE</span> (staying or leaving — either way S1 stays 1). Notice what it reads: <span class="mono">both</span> bits, plain and complemented. That's the cross-wiring.</p>
+          </div>
+
+          <div class="card cluster">
+            <h3>Cluster for <span class="mono">D0</span> — next value of S0</h3>
+            <p class="eq">D0 = <b>¬S1·¬S0·GO</b> + <b>S1·¬S0·FIN</b></p>
+            <svg viewBox="0 0 520 264" role="img" aria-label="AND-OR cluster computing D0 from two three-input terms: not-S1, not-S0 and GO, or S1, not-S0 and FIN.">
+              <!-- wires term C -->
+              <path class="wire" id="w-d0-ns1" d="M86,40 L196,40"/>
+              <path class="wire" id="w-d0-ns0a" d="M86,60 L196,60"/>
+              <path class="wire amber" id="w-d0-go" d="M86,80 L196,80"/>
+              <path class="wire" id="w-d0-a" d="M262,60 L330,60 L330,108 L368,108"/>
+              <!-- wires term D -->
+              <path class="wire" id="w-d0-s1" d="M86,152 L196,152"/>
+              <path class="wire" id="w-d0-ns0b" d="M86,172 L196,172"/>
+              <path class="wire amber" id="w-d0-fin" d="M86,192 L196,192"/>
+              <path class="wire" id="w-d0-b" d="M262,172 L330,172 L330,136 L368,136"/>
+              <path class="wire" id="w-d0-out" d="M428,122 L486,122"/>
+              <!-- AND C (3-in, taller) -->
+              <path class="gate" id="g-d0-a" d="M196,28 L230,28 A32,32 0 0 1 230,92 L196,92 Z"/>
+              <!-- AND D -->
+              <path class="gate" id="g-d0-b" d="M196,140 L230,140 A32,32 0 0 1 230,204 L196,204 Z"/>
+              <!-- OR -->
+              <path class="gate" id="g-d0-or" d="M368,92 C384,102 384,142 368,152 C392,146 408,138 420,122 C408,106 392,98 368,92 Z"/>
+              <!-- input labels -->
+              <text class="in-lbl" id="lb-d0-ns1" x="8" y="45">¬S1</text>
+              <text class="in-val" id="v-d0-ns1" x="52" y="45">1</text>
+              <text class="in-lbl" id="lb-d0-ns0a" x="8" y="65">¬S0</text>
+              <text class="in-val" id="v-d0-ns0a" x="52" y="65">1</text>
+              <text class="in-lbl" id="lb-d0-go" x="8" y="85">GO</text>
+              <text class="in-val" id="v-d0-go" x="52" y="85">0</text>
+              <text class="in-lbl" id="lb-d0-s1" x="8" y="157">S1</text>
+              <text class="in-val" id="v-d0-s1" x="52" y="157">0</text>
+              <text class="in-lbl" id="lb-d0-ns0b" x="8" y="177">¬S0</text>
+              <text class="in-val" id="v-d0-ns0b" x="52" y="177">1</text>
+              <text class="in-lbl" id="lb-d0-fin" x="8" y="197">FIN</text>
+              <text class="in-val" id="v-d0-fin" x="52" y="197">0</text>
+              <text class="term-lbl" id="t-d0-a" x="196" y="16">¬S1 · ¬S0 · GO — “in IDLE, and GO”</text>
+              <text class="term-lbl" id="t-d0-b" x="196" y="228">S1 · ¬S0 · FIN — “in EXECUTE, and finished”</text>
+              <text class="out-lbl" x="452" y="106">D0</text>
+              <text class="term-lbl" x="436" y="146">→ S0's D</text>
+            </svg>
+            <div class="d-readout">
+              <span class="d-chip" id="chip-d0-a">term 1 · 0</span>
+              <span class="d-chip" id="chip-d0-b">term 2 · 0</span>
+              <span class="d-chip" id="chip-d0">D0 = 0</span>
+            </div>
+            <p class="dest">S0 becomes 1 in exactly two situations: <span class="mono">in IDLE and GO</span> (leaving for LOAD), or <span class="mono">in EXECUTE and FIN</span> (leaving for DONE). Both terms are three-wide — a state word plus the outside world's answer. GO and FIN enter the machine <span class="mono">here</span>, and nowhere else.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <p><strong>Why the cross-wires matter:</strong> a cluster that only listened to its own bit could never say the word LOAD, because “in LOAD” is a marriage — <span class="mono">¬S1</span> <em>and</em> <span class="mono">S0</span> inside one AND gate. Every AND in both clusters holds one flavour from the S1 family and one from the S0 family. All four flavours — <span class="mono">S1, ¬S1 (Qi), S0, ¬S0 (Qi)</span> — have to reach the AND field, or some state becomes unsayable and the machine skips or sticks.</p>
+        </div>
+      </section>
+
+      <!-- ============ INDEX CARD ============ -->
+      <section id="card" aria-labelledby="card-h">
+        <div class="sec-head">
+          <h2 id="card-h">The index card</h2>
+          <p>Raw, this machine could have hundreds of truth-table rows — 4 states × every combination of six steering bits. It never reads them all at once. <strong>Each state asks one question, so the living table is six rows.</strong> The row you're standing on is lit.</p>
+        </div>
+        <div class="table-wrap">
+          <div class="card tbl-card">
+            <h3>The story table — what each state does</h3>
+            <table>
+              <thead><tr><th>State</th><th>Asks</th><th>Answer</th><th>Next</th></tr></thead>
+              <tbody>
+                <tr data-row="idle-0"><td class="st-name">IDLE <span class="mono">00</span></td><td class="mono">GO?</td><td class="mono">GO = 0</td><td class="arrow-cell">→ IDLE <span class="mono">00</span></td></tr>
+                <tr data-row="idle-1"><td class="st-name">IDLE <span class="mono">00</span></td><td class="mono">GO?</td><td class="mono">GO = 1</td><td class="arrow-cell">→ LOAD <span class="mono">01</span></td></tr>
+                <tr data-row="load"><td class="st-name">LOAD <span class="mono">01</span></td><td>—</td><td>always</td><td class="arrow-cell">→ EXECUTE <span class="mono">10</span></td></tr>
+                <tr data-row="exec-0"><td class="st-name">EXECUTE <span class="mono">10</span></td><td class="mono">FIN?</td><td class="mono">FIN = 0</td><td class="arrow-cell">→ EXECUTE <span class="mono">10</span></td></tr>
+                <tr data-row="exec-1"><td class="st-name">EXECUTE <span class="mono">10</span></td><td class="mono">FIN?</td><td class="mono">FIN = 1</td><td class="arrow-cell">→ DONE <span class="mono">11</span></td></tr>
+                <tr data-row="done"><td class="st-name">DONE <span class="mono">11</span></td><td>—</td><td>always</td><td class="arrow-cell">→ IDLE <span class="mono">00</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card tbl-card">
+            <h3>The same card, in bits — what the clusters compute</h3>
+            <table>
+              <thead><tr><th>Now S1 S0</th><th>GO</th><th>FIN</th><th>Next D1 D0</th><th>The term that fires</th></tr></thead>
+              <tbody>
+                <tr data-row="idle-0"><td class="mono">0 0</td><td class="mono">0</td><td class="mono">–</td><td class="mono">0 0</td><td>none — both Ds rest at 0</td></tr>
+                <tr data-row="idle-1"><td class="mono">0 0</td><td class="mono">1</td><td class="mono">–</td><td class="mono">0 1</td><td class="mono">¬S1·¬S0·GO</td></tr>
+                <tr data-row="load"><td class="mono">0 1</td><td class="mono">–</td><td class="mono">–</td><td class="mono">1 0</td><td class="mono">¬S1·S0</td></tr>
+                <tr data-row="exec-0"><td class="mono">1 0</td><td class="mono">–</td><td class="mono">0</td><td class="mono">1 0</td><td class="mono">S1·¬S0</td></tr>
+                <tr data-row="exec-1"><td class="mono">1 0</td><td class="mono">–</td><td class="mono">1</td><td class="mono">1 1</td><td class="mono">S1·¬S0</td> + <span class="mono">S1·¬S0·FIN</span></td></tr>
+                <tr data-row="done"><td class="mono">1 1</td><td class="mono">–</td><td class="mono">–</td><td class="mono">0 0</td><td>none — both Ds rest at 0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="inputs-strip" id="inputs-strip" aria-label="The eight inputs">
+          <span class="in-chip" data-in="clk"><span class="dot"></span>SYS_CLK <small>straight to the pair</small></span>
+          <span class="in-chip" data-in="clear"><span class="dot"></span>CLEAR <small>back to 00</small></span>
+          <span class="in-chip" data-in="go"><span class="dot"></span>GO <small>into the D0 cluster</small></span>
+          <span class="in-chip" data-in="op"><span class="dot"></span>OP1 · OP0 <small>into FIN</small></span>
+          <span class="in-chip" data-in="err"><span class="dot"></span>ERR <small>into FIN</small></span>
+          <span class="in-chip" data-in="mul"><span class="dot"></span>MUL_DONE <small>into FIN</small></span>
+          <span class="in-chip" data-in="div"><span class="dot"></span>DIV_DONE <small>into FIN</small></span>
+          <span class="in-chip" data-in="fin"><span class="dot"></span>FIN <small>the squeeze, into D0</small></span>
+        </div>
+        <p style="color:var(--muted);font-size:.95rem;max-width:760px;margin:14px 0 0">Eight lines in. <span class="mono" style="color:var(--ink);font-weight:600">SYS_CLK</span> and <span class="mono" style="color:var(--ink);font-weight:600">CLEAR</span> go straight to the flip-flop pair. Everything the conductor knows about the outside world arrives on the other six — and five of those six never touch the state pair directly. They get squeezed into FIN first.</p>
+      </section>
+
+      <!-- ============ FIN ============ -->
+      <section id="fin" aria-labelledby="fin-h">
+        <div class="sec-head">
+          <h2 id="fin-h">FIN — five lines squeezed into one bit</h2>
+          <p>EXECUTE never asks “is the multiplier done? or the divider? or was it an add?” It asks one question — <b>FIN?</b> — and a small selector field in front of it picks <em>which</em> finish line counts, based on the opcode.</p>
+        </div>
+        <div class="fin-grid">
+          <div class="card tbl-card">
+            <h3>Which finish line is picked?</h3>
+            <table>
+              <thead><tr><th>OP</th><th>Work</th><th>FIN is…</th><th>Now</th></tr></thead>
+              <tbody>
+                <tr data-fin="ADD"><td class="mono"><b>00</b></td><td class="st-name">ADD</td><td>1, immediately — the adder is combinational, nothing to wait for</td><td class="mono" data-fin-val>–</td></tr>
+                <tr data-fin="SUB"><td class="mono"><b>01</b></td><td class="st-name">SUB</td><td>1, immediately — same adder, subtract flag up</td><td class="mono" data-fin-val>–</td></tr>
+                <tr data-fin="MUL"><td class="mono"><b>10</b></td><td class="st-name">MUL</td><td class="mono">MUL_DONE</td><td class="mono" data-fin-val>–</td></tr>
+                <tr data-fin="DIV"><td class="mono"><b>11</b></td><td class="st-name">DIV</td><td class="mono">DIV_DONE + ERR</td><td class="mono" data-fin-val>–</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card fin-explain">
+            <p><strong>The divide-by-zero shortcut:</strong> on a divide, <span class="mono">ERR</span> up means “finished before we started.” FIN is already 1 the moment EXECUTE begins, so the machine steps straight to DONE — and <span class="mono">RUN_DIV</span> never rises, so the divider is never even started on a hopeless job.</p>
+            <p>That's the compression trick in one line: <span class="mono">OP0, OP1, ERR, MUL_DONE, DIV_DONE</span> go into the squeeze; one bit, <span class="mono">FIN</span>, comes out — and the state pair only ever has to look at its own two bits plus <span class="mono">GO</span> and <span class="mono">FIN</span>. Change the selected OP up top and watch this table, the FIN lamp, and the D0 cluster agree.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ OUTPUTS ============ -->
+      <section id="outputs" aria-labelledby="out-h">
+        <div class="sec-head">
+          <h2 id="out-h">The same trick, facing outward</h2>
+          <p>The state bits do a second job: decoded, they <em>are</em> the control lines the rest of the calculator obeys. Each state has a word — an AND of its flavours — and every output is one of those words, sometimes ANDed with an opcode condition. The word for the state you're in is lit.</p>
+        </div>
+        <div class="word-grid">
+          <div class="word" data-word="idle"><div class="w-eq">¬S1 · ¬S0</div><div class="w-name">= in IDLE</div><div class="w-note">The machine is listening for GO.</div></div>
+          <div class="word" data-word="load"><div class="w-eq">¬S1 · S0</div><div class="w-name">= in LOAD</div><div class="w-note">One tick to stage the work.</div></div>
+          <div class="word" data-word="exec"><div class="w-eq">S1 · ¬S0</div><div class="w-name">= in EXECUTE</div><div class="w-note">The picked worker runs.</div></div>
+          <div class="word" data-word="done"><div class="w-eq">S1 · S0</div><div class="w-name">= in DONE</div><div class="w-note">One tick to latch the answer.</div></div>
+        </div>
+        <div class="out-list">
+          <div class="card out-item" data-out="load">
+            <h3><span class="mono">CTR_CLR</span> — in LOAD</h3>
+            <p>Fires on the LOAD tick: the counters and workers are cleared and staged before EXECUTE begins, so no worker starts on yesterday's leftovers.</p>
+          </div>
+          <div class="card out-item" data-out="exec">
+            <h3><span class="mono">RUN_DIV</span> — in EXECUTE · is-DIV · ¬ERR</h3>
+            <p>The state word alone isn't enough — the opcode has to agree, and ERR vetoes it. A divide-by-zero raises the flag, the run line never rises, and FIN walks the machine home.</p>
+          </div>
+          <div class="card out-item" data-out="done">
+            <h3><span class="mono">LOAD_RES</span> — in DONE</h3>
+            <p>DONE's one tick is the latch: <span class="mono">LOAD_RES</span> stamps the result into the result register — Z, C and all — before the machine falls back to IDLE.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p>When a gate confuses you, find its row. Every AND on your bench is one row of the card above that answers <em>yes</em> — the two clusters land their OR outputs on the two D inputs, <span class="mono">GO</span> and <span class="mono">FIN</span> are the only outside voices the clusters hear, and the pair ticks as one on the shared <span class="mono">SYS_CLK</span> and <span class="mono">CLEAR</span>. That's the whole conductor.</p>
+      </footer>
+    </main>
+
+    <script>
+      (function(){
+        "use strict";
+        // ---- machine state ----
+        var S = { state: 0, go: 0, op: "MUL", mul: 0, div: 0, err: 0, tick: 0 };
+        var NAMES = ["IDLE","LOAD","EXECUTE","DONE"];
+        var timers = [];
+
+        function $(id){ return document.getElementById(id); }
+        function bits(){ return { s1: (S.state >> 1) & 1, s0: S.state & 1 }; }
+        function fin(){
+          if (S.op === "ADD" || S.op === "SUB") return 1;
+          if (S.op === "MUL") return S.mul;
+          return (S.div || S.err) ? 1 : 0; // DIV
+        }
+        // The clusters, exactly as drawn: these two equations ARE the machine.
+        function nextBits(){
+          var b = bits(), f = fin();
+          var d1 = ((1-b.s1) & b.s0) | (b.s1 & (1-b.s0));
+          var d0 = ((1-b.s1) & (1-b.s0) & S.go) | (b.s1 & (1-b.s0) & f);
+          return { d1: d1, d0: d0, t1a: (1-b.s1) & b.s0, t1b: b.s1 & (1-b.s0),
+                   t0a: (1-b.s1) & (1-b.s0) & S.go, t0b: b.s1 & (1-b.s0) & f };
+        }
+        function rowKey(){
+          if (S.state === 0) return S.go ? "idle-1" : "idle-0";
+          if (S.state === 1) return "load";
+          if (S.state === 2) return fin() ? "exec-1" : "exec-0";
+          return "done";
+        }
+        function edgeKey(from, to){
+          if (from === 0 && to === 0) return ["e-idle-self","l-idle-self"];
+          if (from === 0 && to === 1) return ["e-idle-load","l-idle-load"];
+          if (from === 1 && to === 2) return ["e-load-exec","l-load-exec","l-load-exec2"];
+          if (from === 2 && to === 2) return ["e-exec-self","l-exec-self"];
+          if (from === 2 && to === 3) return ["e-exec-done","l-exec-done"];
+          if (from === 3 && to === 0) return ["e-done-idle","l-done-idle","l-done-idle2"];
+          return [];
+        }
+
+        // ---- rendering ----
+        function setWire(id, on, colour){
+          var el = $(id); if (!el) return;
+          el.classList.toggle("on", !!on);
+          el.classList.toggle("blue", colour === "blue");
+          el.classList.toggle("green", colour === "green");
+          el.classList.toggle("amber", colour === "amber");
+        }
+        function setText(id, txt){ var el = $(id); if (el) el.textContent = txt; }
+        function setOn(id, on){ var el = $(id); if (el) el.classList.toggle("on", !!on); }
+        function setLbl(id, on){ var el = $(id); if (el) el.classList.toggle("on", !!on); }
+
+        function render(){
+          var b = bits(), f = fin(), n = nextBits();
+          // readout
+          setText("bit-s1", b.s1); setText("bit-s0", b.s0);
+          setText("state-name", NAMES[S.state]);
+          var asks = S.state === 0 ? 'Asking: GO?' :
+                     S.state === 2 ? 'Asking: FIN?' : 'Asks nothing — always advances';
+          $("asks-line").innerHTML = asks.replace(/(GO\?|FIN\?)/, '<span class="mono">$1</span>');
+          $("fin-lamp").classList.toggle("on", f === 1);
+          // nodes
+          ["n-idle","n-load","n-exec","n-done"].forEach(function(id, i){
+            $(id).classList.toggle("active", i === S.state);
+          });
+          // switches
+          syncSwitch("sw-go","val-go", S.go);
+          syncSwitch("sw-mul","val-mul", S.mul);
+          syncSwitch("sw-div","val-div", S.div);
+          syncSwitch("sw-err","val-err", S.err);
+          document.querySelectorAll(".op-btn").forEach(function(btn){
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-op") === S.op ? "true" : "false");
+          });
+          // ---- D1 cluster ----
+          setWire("w-d1-ns1", 1-b.s1); setWire("w-d1-s0", b.s0);
+          setWire("w-d1-s1", b.s1);     setWire("w-d1-ns0", 1-b.s0);
+          setWire("w-d1-a", n.t1a); setWire("w-d1-b", n.t1b); setWire("w-d1-out", n.d1);
+          setOn("g-d1-a", n.t1a); setOn("g-d1-b", n.t1b); setOn("g-d1-or", n.d1);
+          setLbl("lb-d1-ns1", 1-b.s1); setLbl("lb-d1-s0", b.s0);
+          setLbl("lb-d1-s1", b.s1); setLbl("lb-d1-ns0", 1-b.s0);
+          setLbl("t-d1-a", n.t1a); setLbl("t-d1-b", n.t1b);
+          setText("v-d1-ns1", 1-b.s1); setText("v-d1-s0", b.s0);
+          setText("v-d1-s1", b.s1); setText("v-d1-ns0", 1-b.s0);
+          $("chip-d1-a").textContent = "term 1 · " + n.t1a; $("chip-d1-a").classList.toggle("on", !!n.t1a);
+          $("chip-d1-b").textContent = "term 2 · " + n.t1b; $("chip-d1-b").classList.toggle("on", !!n.t1b);
+          $("chip-d1").textContent = "D1 = " + n.d1; $("chip-d1").classList.toggle("on", !!n.d1);
+          // ---- D0 cluster ----
+          setWire("w-d0-ns1", 1-b.s1); setWire("w-d0-ns0a", 1-b.s0); setWire("w-d0-go", S.go, "amber");
+          setWire("w-d0-s1", b.s1); setWire("w-d0-ns0b", 1-b.s0); setWire("w-d0-fin", f, "amber");
+          setWire("w-d0-a", n.t0a); setWire("w-d0-b", n.t0b); setWire("w-d0-out", n.d0);
+          setOn("g-d0-a", n.t0a); setOn("g-d0-b", n.t0b); setOn("g-d0-or", n.d0);
+          setLbl("lb-d0-ns1", 1-b.s1); setLbl("lb-d0-ns0a", 1-b.s0); setLbl("lb-d0-go", S.go);
+          setLbl("lb-d0-s1", b.s1); setLbl("lb-d0-ns0b", 1-b.s0); setLbl("lb-d0-fin", f);
+          setLbl("t-d0-a", n.t0a); setLbl("t-d0-b", n.t0b);
+          setText("v-d0-ns1", 1-b.s1); setText("v-d0-ns0a", 1-b.s0); setText("v-d0-go", S.go);
+          setText("v-d0-s1", b.s1); setText("v-d0-ns0b", 1-b.s0); setText("v-d0-fin", f);
+          $("chip-d0-a").textContent = "term 1 · " + n.t0a; $("chip-d0-a").classList.toggle("on", !!n.t0a);
+          $("chip-d0-b").textContent = "term 2 · " + n.t0b; $("chip-d0-b").classList.toggle("on", !!n.t0b);
+          $("chip-d0").textContent = "D0 = " + n.d0; $("chip-d0").classList.toggle("on", !!n.d0);
+          // ---- tables ----
+          var rk = rowKey();
+          document.querySelectorAll("[data-row]").forEach(function(tr){
+            tr.classList.toggle("live", tr.getAttribute("data-row") === rk);
+          });
+          document.querySelectorAll("[data-fin]").forEach(function(tr){
+            var op = tr.getAttribute("data-fin");
+            var picked = op === S.op;
+            tr.classList.toggle("live", picked);
+            var cell = tr.querySelector("[data-fin-val]");
+            var val = op === "ADD" || op === "SUB" ? 1 : op === "MUL" ? S.mul : ((S.div || S.err) ? 1 : 0);
+            if (cell) cell.textContent = picked ? ("FIN = " + val) : String(val);
+          });
+          // ---- inputs strip ----
+          var inOn = { clk: 1, clear: 0, go: S.go, op: 1, err: S.err, mul: S.mul, div: S.div, fin: f };
+          document.querySelectorAll("#inputs-strip .in-chip").forEach(function(chip){
+            chip.classList.toggle("on", !!inOn[chip.getAttribute("data-in")]);
+          });
+          // ---- output words ----
+          var wordKeys = ["idle","load","exec","done"];
+          document.querySelectorAll("[data-word]").forEach(function(w){
+            w.classList.toggle("on", wordKeys[S.state] === w.getAttribute("data-word"));
+          });
+          document.querySelectorAll("[data-out]").forEach(function(o){
+            o.classList.toggle("live", wordKeys[S.state] === o.getAttribute("data-out"));
+          });
+        }
+        function syncSwitch(btnId, valId, v){
+          $(btnId).setAttribute("aria-pressed", v ? "true" : "false");
+          setText(valId, v);
+        }
+
+        // ---- trace ----
+        function log(html){
+          var ol = $("trace-list");
+          var li = document.createElement("li");
+          li.className = "fresh";
+          li.innerHTML = '<span class="t">t' + S.tick + '</span><span>' + html + '</span>';
+          ol.insertBefore(li, ol.firstChild);
+          while (ol.children.length > 7) ol.removeChild(ol.lastChild);
+        }
+        function describe(from, to){
+          var f = fin();
+          if (from === 0 && to === 0) return '<span class="mono">IDLE · 00</span> — GO? no. Stays.';
+          if (from === 0 && to === 1) return '<span class="mono">IDLE → LOAD</span> — GO? yes.';
+          if (from === 1 && to === 2) return '<span class="mono">LOAD → EXECUTE</span> — always advances.';
+          if (from === 2 && to === 2) return '<span class="mono">EXECUTE · 10</span> — FIN? no. The waiting room holds.';
+          if (from === 2 && to === 3) return '<span class="mono">EXECUTE → DONE</span> — FIN? yes.';
+          if (from === 3 && to === 0) return '<span class="mono">DONE → IDLE</span> — answer latched, back to asking GO?';
+          return NAMES[from] + " → " + NAMES[to];
+        }
+
+        // ---- actions ----
+        function cancelTimers(){ timers.forEach(clearTimeout); timers = []; }
+        function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+        function tick(keepTimers){
+          if (!keepTimers) cancelTimers();
+          var from = S.state, n = nextBits();
+          var to = n.d1 * 2 + n.d0;
+          S.tick++;
+          S.state = to;
+          render();
+          edgeKey(from, to).forEach(function(id){ var el = $(id); if (el) el.classList.add("flash"); });
+          setTimeout(function(){
+            edgeKey(from, to).forEach(function(id){ var el = $(id); if (el) el.classList.remove("flash"); });
+          }, 650);
+          log(describe(from, to));
+        }
+        function clearAll(){
+          cancelTimers();
+          S.state = 0; S.go = 0; S.mul = 0; S.div = 0; S.err = 0; S.tick++;
+          render();
+          log('<span class="mono">CLEAR</span> — the pair drops to <span class="mono">00 · IDLE</span>.');
+        }
+        function pulseGo(){
+          cancelTimers();
+          if (S.state !== 0){
+            log('<span class="mono">GO</span> pulsed — but only IDLE listens. Nothing happens.');
+            return;
+          }
+          S.go = 1; render();
+          log('<span class="mono">GO</span> rises…');
+          later(function(){ tick(); S.go = 0; render(); }, 450);
+        }
+        function demo(){
+          cancelTimers();
+          S.state = 0; S.op = "MUL"; S.go = 0; S.mul = 0; S.div = 0; S.err = 0;
+          render();
+          log('Demo: a multiply, start to finish.');
+          later(function(){ S.go = 1; render(); }, 500);
+          later(function(){ tick(true); S.go = 0; render(); }, 1100);
+          later(function(){ tick(true); }, 1900);
+          later(function(){ log('The multiplier is working… <span class="mono">MUL_DONE</span> still 0, so FIN = 0 and EXECUTE holds.'); }, 2500);
+          later(function(){ tick(true); }, 2900);
+          later(function(){ S.mul = 1; render(); log('<span class="mono">MUL_DONE</span> rises — the picked finish line. FIN = 1.'); }, 3700);
+          later(function(){ tick(true); S.mul = 0; render(); }, 4500);
+          later(function(){ tick(true); }, 5300);
+        }
+
+        // ---- wiring ----
+        $("sw-go").addEventListener("click", function(){ cancelTimers(); S.go = S.go ? 0 : 1; render(); });
+        $("sw-mul").addEventListener("click", function(){ cancelTimers(); S.mul = S.mul ? 0 : 1; render(); });
+        $("sw-div").addEventListener("click", function(){ cancelTimers(); S.div = S.div ? 0 : 1; render(); });
+        $("sw-err").addEventListener("click", function(){ cancelTimers(); S.err = S.err ? 0 : 1; render(); });
+        document.querySelectorAll(".op-btn").forEach(function(btn){
+          btn.addEventListener("click", function(){ cancelTimers(); S.op = btn.getAttribute("data-op"); render(); });
+        });
+        $("btn-tick").addEventListener("click", tick);
+        $("btn-clear").addEventListener("click", clearAll);
+        $("btn-pulse").addEventListener("click", pulseGo);
+        $("btn-demo").addEventListener("click", demo);
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
