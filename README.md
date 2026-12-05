@@ -1,8 +1,7 @@
 # 8-Bit Digital Logic
 
 Two complete machines, designed and built from logic gates in
-[Logisim Evolution](https://github.com/logisim-evolution/logisim-evolution) 5.0.0
-by **John T. Page** — every register, adder, and control line derived from
+[Logisim Evolution](https://github.com/logisim-evolution/logisim-evolution) 5.0.0 — every register, adder, and control line derived from
 flip-flops and gates, then verified with exhaustive simulator test batteries.
 
 | Project | What it is | Status |
